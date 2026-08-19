@@ -1,0 +1,436 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ───────────────────────────────────────────────
+
+enum UserRole {
+  OWNER
+  MANAGER
+  WORKER
+  TENANT
+}
+
+enum FlatStatus {
+  OCCUPIED
+  VACANT
+  TO_LET
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  OVERDUE
+}
+
+enum PaymentMethod {
+  BKASH
+  NAGAD
+  ROCKET
+  CASH
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketCategory {
+  PLUMBING
+  ELECTRICAL
+  CLEANING
+  CARPENTRY
+  PAINTING
+  AC_REPAIR
+  OTHER
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+}
+
+enum LeaveType {
+  SICK
+  CASUAL
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  INVOICE_CREATED
+  INVOICE_UPDATED
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  PAYMENT_PENDING
+  PAYMENT_OVERDUE
+  PARTIAL_PAYMENT
+  TICKET_CREATED
+  TICKET_ASSIGNED
+  TICKET_STATUS_CHANGED
+  TICKET_RESOLVED
+  LEAVE_SUBMITTED
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  PAYROLL_UPDATE
+  ADMIN_ACTION
+  SETTLEMENT_CREATED
+  GENERAL
+}
+
+// ─── USER ────────────────────────────────────────────────
+
+model User {
+  id          Int       @id @default(autoincrement())
+  email       String    @unique
+  password    String
+  role        UserRole
+  name        String
+  phone       String?
+  photo       String?   // file path
+  nid         String?   // National ID
+  dob         DateTime?
+  occupation  String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  tenant          Tenant?
+  employee        Employee?
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+
+  // Worker assignments
+  assignedTickets MaintenanceTicket[] @relation("AssignedWorker")
+
+  @@map("users")
+}
+
+// ─── BUILDING ────────────────────────────────────────────
+
+model Building {
+  id          Int       @id @default(autoincrement())
+  name        String
+  address     String
+  totalFlats  Int
+  description String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  flats       Flat[]
+
+  @@map("buildings")
+}
+
+// ─── FLAT ────────────────────────────────────────────────
+
+model Flat {
+  id          Int         @id @default(autoincrement())
+  buildingId  Int
+  flatNumber  String
+  floor       Int
+  status      FlatStatus  @default(VACANT)
+  baseRent    Float       @default(0)
+  electricityRate Float   @default(0)
+  waterBill   Float       @default(0)
+  gasBill     Float       @default(0)
+  garbageFee  Float       @default(0)
+  serviceCharge Float     @default(0)
+  garageFee   Float       @default(0)
+  bedrooms    Int         @default(2)
+  bathrooms   Int         @default(1)
+  area        Float?      // sq ft
+  description String?     @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  building    Building    @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  tenants     Tenant[]
+  invoices    Invoice[]
+  tickets     MaintenanceTicket[]
+
+  @@unique([buildingId, flatNumber])
+  @@map("flats")
+}
+
+// ─── TENANT ──────────────────────────────────────────────
+
+model Tenant {
+  id                Int       @id @default(autoincrement())
+  userId            Int       @unique
+  flatId            Int?
+  leaseStart        DateTime?
+  leaseEnd          DateTime?
+  emergencyContact  String?
+  emergencyPhone    String?
+  familyMembers     Json?     // Array of { name, relation, dob, nid }
+  moveInDate        DateTime?
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flat              Flat?     @relation(fields: [flatId], references: [id], onDelete: SetNull)
+  invoices          Invoice[]
+  payments          Payment[]
+  tickets           MaintenanceTicket[]
+
+  @@map("tenants")
+}
+
+// ─── INVOICE ─────────────────────────────────────────────
+
+model Invoice {
+  id              Int           @id @default(autoincrement())
+  invoiceNumber   String        @unique
+  tenantId        Int
+  flatId          Int
+  month           Int           // 1-12
+  year            Int
+  baseRent        Float         @default(0)
+  electricityBill Float         @default(0)
+  waterBill       Float         @default(0)
+  gasBill         Float         @default(0)
+  garbageFee      Float         @default(0)
+  serviceCharge   Float         @default(0)
+  garageFee       Float         @default(0)
+  previousDues    Float         @default(0)
+  totalAmount     Float         @default(0)
+  paidAmount      Float         @default(0)
+  status          InvoiceStatus @default(UNPAID)
+  dueDate         DateTime
+  paidAt          DateTime?
+  pdfUrl          String?
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  flat            Flat          @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  payments        Payment[]
+
+  @@unique([tenantId, month, year])
+  @@map("invoices")
+}
+
+// ─── PAYMENT ─────────────────────────────────────────────
+
+model Payment {
+  id              Int           @id @default(autoincrement())
+  invoiceId       Int
+  tenantId        Int
+  amount          Float
+  method          PaymentMethod @default(BKASH)
+  status          PaymentStatus @default(INITIATED)
+  transactionId   String        @unique @default(uuid())
+  phoneNumber     String?       // bKash/Nagad/Rocket phone
+  failureReason   String?
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relations
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+// ─── MAINTENANCE TICKET ──────────────────────────────────
+
+model MaintenanceTicket {
+  id              Int             @id @default(autoincrement())
+  tenantId        Int
+  flatId          Int
+  category        TicketCategory
+  description     String          @db.Text
+  photo           String?         // file path
+  status          TicketStatus    @default(OPEN)
+  priority        String          @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  assignedWorkerId Int?
+  assignedAt      DateTime?
+  resolvedAt      DateTime?
+  completionNotes String?         @db.Text
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  tenant          Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  flat            Flat            @relation(fields: [flatId], references: [id], onDelete: Cascade)
+  assignedWorker  User?           @relation("AssignedWorker", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
+  workLogs        WorkLog[]
+
+  @@map("maintenance_tickets")
+}
+
+// ─── EMPLOYEE ────────────────────────────────────────────
+
+model Employee {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @unique
+  position    String
+  department  String?
+  salary      Float     @default(0)
+  eidBonus    Float     @default(0)
+  joinDate    DateTime  @default(now())
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendance  Attendance[]
+  leaveRequests LeaveRequest[]
+  workLogs    WorkLog[]
+
+  @@map("employees")
+}
+
+// ─── ATTENDANCE ──────────────────────────────────────────
+
+model Attendance {
+  id          Int              @id @default(autoincrement())
+  employeeId  Int
+  date        DateTime         @db.Date
+  status      AttendanceStatus @default(PRESENT)
+  checkIn     DateTime?
+  checkOut    DateTime?
+  notes       String?
+  createdAt   DateTime         @default(now())
+
+  // Relations
+  employee    Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+  @@map("attendance")
+}
+
+// ─── LEAVE REQUEST ───────────────────────────────────────
+
+model LeaveRequest {
+  id          Int         @id @default(autoincrement())
+  employeeId  Int
+  type        LeaveType
+  startDate   DateTime    @db.Date
+  endDate     DateTime    @db.Date
+  reason      String?     @db.Text
+  status      LeaveStatus @default(PENDING)
+  approvedBy  Int?
+  approvedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("leave_requests")
+}
+
+// ─── WORK LOG ────────────────────────────────────────────
+
+model WorkLog {
+  id          Int       @id @default(autoincrement())
+  employeeId  Int
+  ticketId    Int?
+  date        DateTime  @db.Date
+  description String    @db.Text
+  hoursWorked Float?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  employee    Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  ticket      MaintenanceTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  @@map("work_logs")
+}
+
+// ─── SETTLEMENT ──────────────────────────────────────────
+
+model Settlement {
+  id              Int       @id @default(autoincrement())
+  managerId       Int
+  month           Int
+  year            Int
+  totalCollected  Float     @default(0)
+  totalRemitted   Float     @default(0)
+  utilityPayments Float     @default(0)
+  receiptUrls     Json?     // Array of file paths
+  voucherUrls     Json?     // Array of file paths
+  notes           String?   @db.Text
+  settledAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([managerId, month, year])
+  @@map("settlements")
+}
+
+// ─── NOTIFICATION ────────────────────────────────────────
+
+model Notification {
+  id              Int               @id @default(autoincrement())
+  userId          Int
+  title           String
+  message         String            @db.Text
+  type            NotificationType  @default(GENERAL)
+  referenceId     Int?
+  referenceType   String?           // e.g., "invoice", "payment", "ticket"
+  isRead          Boolean           @default(false)
+  readAt          DateTime?
+  createdAt       DateTime          @default(now())
+
+  // Relations
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ─── AUDIT LOG ───────────────────────────────────────────
+
+model AuditLog {
+  id          Int       @id @default(autoincrement())
+  userId      Int?
+  action      String    // CREATE, UPDATE, DELETE, LOGIN, etc.
+  entity      String    // user, invoice, payment, tenant, etc.
+  entityId    Int?
+  details     Json?     // Additional context
+  ipAddress   String?
+  createdAt   DateTime  @default(now())
+
+  // Relations
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@map("audit_logs")
+}

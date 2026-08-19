@@ -1,0 +1,229 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* ── SRS Design System: Soft Sage + Ivory ── */
+  --background: 100 20% 98%;         /* #FAFBF9 Soft Ivory */
+  --foreground: 152 10% 18%;         /* #29332F Soft Charcoal */
+
+  --card: 0 0% 100%;                 /* #FFFFFF */
+  --card-foreground: 152 10% 18%;    /* #29332F */
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 152 10% 18%;
+
+  --primary: 155 18% 51%;            /* #6B9A87 Soft Sage */
+  --primary-foreground: 0 0% 100%;   /* White */
+
+  --secondary: 150 5% 90%;           /* light neutral */
+  --secondary-foreground: 152 10% 18%;
+
+  --muted: 150 10% 93%;              /* #EDF5F1 Pale Sage */
+  --muted-foreground: 150 5% 50%;    /* #7B8580 Muted Gray */
+
+  --accent: 150 30% 94%;             /* #EDF5F1 */
+  --accent-foreground: 155 24% 39%;  /* #4F7C6A Deep Sage */
+
+  --destructive: 0 41% 56%;          /* #C45C5C Soft Red */
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 150 10% 90%;             /* #E5EAE7 Soft Gray */
+  --input: 150 10% 90%;
+  --ring: 155 18% 51%;               /* Sage */
+
+  --success: 147 28% 42%;            /* #4F8A68 Green */
+  --success-foreground: 0 0% 100%;
+
+  --warning: 36 52% 50%;             /* #C28A3D Amber */
+  --warning-foreground: 0 0% 100%;
+
+  --danger: 0 41% 56%;               /* #C45C5C */
+  --danger-foreground: 0 0% 100%;
+
+  --radius: 0.75rem;
+
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 152 10% 18%;
+  --sidebar-primary: 155 18% 51%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 150 30% 94%;
+  --sidebar-accent-foreground: 155 24% 39%;
+  --sidebar-border: 150 10% 90%;
+  --sidebar-ring: 155 18% 51%;
+
+  --chart-1: 155 18% 51%;
+  --chart-2: 147 28% 42%;
+  --chart-3: 36 52% 50%;
+  --chart-4: 0 41% 56%;
+  --chart-5: 200 30% 55%;
+}
+
+.dark {
+  /* ── SRS Dark Theme ── */
+  --background: 150 16% 8%;          /* #111715 */
+  --foreground: 140 10% 95%;         /* #F2F5F3 */
+
+  --card: 150 14% 11%;               /* #18201D */
+  --card-foreground: 140 10% 95%;
+
+  --popover: 150 14% 11%;
+  --popover-foreground: 140 10% 95%;
+
+  --primary: 155 22% 60%;            /* #7FB29D */
+  --primary-foreground: 150 16% 8%;
+
+  --secondary: 150 10% 16%;          /* #202A26 */
+  --secondary-foreground: 140 10% 95%;
+
+  --muted: 150 10% 16%;
+  --muted-foreground: 150 6% 67%;    /* #A7B2AC */
+
+  --accent: 150 10% 16%;
+  --accent-foreground: 155 30% 68%;  /* #94C5AE */
+
+  --destructive: 0 42% 65%;          /* #D47A7A */
+  --destructive-foreground: 140 10% 95%;
+
+  --border: 150 10% 21%;             /* #303A35 */
+  --input: 150 10% 21%;
+  --ring: 155 22% 60%;
+
+  --success: 140 24% 54%;            /* #69A77E */
+  --success-foreground: 150 16% 8%;
+
+  --warning: 36 52% 59%;             /* #D0A45D */
+  --warning-foreground: 150 16% 8%;
+
+  --danger: 0 42% 65%;               /* #D47A7A */
+  --danger-foreground: 150 16% 8%;
+
+  --chart-1: 155 22% 60%;
+  --chart-2: 140 24% 54%;
+  --chart-3: 36 52% 59%;
+  --chart-4: 0 42% 65%;
+  --chart-5: 200 30% 55%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-danger: hsl(var(--danger));
+  --color-danger-foreground: hsl(var(--danger-foreground));
+  --color-sidebar-background: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-inter);
+}
+
+/* ── Base Styles ── */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
+}
+
+/* ── Status Badges ── */
+.badge-paid {
+  @apply bg-success/10 text-success;
+}
+
+.badge-pending {
+  @apply bg-warning/10 text-warning;
+}
+
+.badge-overdue {
+  @apply bg-danger/10 text-danger;
+}
+
+.badge-partial {
+  @apply bg-warning/10 text-warning;
+}
+
+/* ── Animations ── */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-slide-in {
+  animation: slide-in-left 0.2s ease-out;
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s ease-in-out infinite;
+}

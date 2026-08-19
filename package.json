@@ -1,0 +1,14 @@
+{
+  "name": "property-handling-system",
+  "version": "1.0.0",
+  "description": "Property Handling System (House Rental) - CSE 309",
+  "private": true,
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "db:migrate": "cd backend && npx prisma migrate dev",
+    "db:seed": "cd backend && npx prisma db seed",
+    "db:studio": "cd backend && npx prisma studio"
+  }
+}

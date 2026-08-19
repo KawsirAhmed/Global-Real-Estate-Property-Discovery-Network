@@ -1,0 +1,66 @@
+name: property-management-system
+
+services:
+  db:
+    image: mariadb:10.11
+    container_name: phs_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: property_management
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: phs_backend
+    restart: always
+    environment:
+      DATABASE_URL: mysql://root:rootpassword@db:3306/property_management
+      PORT: 5001
+      NODE_ENV: production
+      JWT_SECRET: phs-jwt-secret-dev-2026
+      JWT_REFRESH_SECRET: phs-jwt-refresh-secret-dev-2026
+      JWT_EXPIRES_IN: 1d
+      JWT_REFRESH_EXPIRES_IN: 7d
+      UPLOAD_DIR: uploads
+      MAX_FILE_SIZE: 5242880
+      DB_HOST: db
+      DB_PORT: 3306
+    ports:
+      - "5001:5001"
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5001/api
+        NEXT_PUBLIC_SOCKET_URL: http://localhost:5001
+    container_name: phs_frontend
+    restart: always
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5001/api
+      NEXT_PUBLIC_SOCKET_URL: http://localhost:5001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
+  uploads_data:
